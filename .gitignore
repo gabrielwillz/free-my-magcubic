@@ -1,0 +1,16 @@
+# Segredos e chaves (nunca publicar)
+*.jks
+*.keystore
+*.key
+launcher/src/br/projetor/glass/Secrets.java
+
+# Builds
+launcher/build/
+*.apk
+*.idsig
+
+# Dados do aparelho (serial, MAC, rede Wi-Fi)
+coletas/
+coleta_*/
+coleta_*.zip
+backup_*.txt
