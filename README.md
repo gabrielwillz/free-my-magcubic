@@ -135,7 +135,7 @@ Por segurança, **desligue a Depuração USB** nas Opções do desenvolvedor do 
 | A home mostra "falta a chave do TMDB" | Rode o passo 6 de novo com `-Chave`. |
 | Apareceu "Activity not started, intent has been delivered" | É normal, pode ignorar. |
 | O IP mudou | Acontece depois de reiniciar o roteador. Veja de novo no passo 2. |
-| "Nenhum pendrive detectado" com o pendrive conectado | O próprio Android não está vendo o pendrive (no meu HY300 a porta USB fica em modo dispositivo). Teste outro pendrive em FAT32 ou exFAT, ou use um adaptador OTG. Nenhum gerenciador de arquivos resolve isso. |
+| "Nenhum pendrive detectado" com o pendrive conectado | O projetor sente o pendrive, mas o pendrive não responde. Tire e coloque de novo, com calma e até o fim. Se continuar, teste outro pendrive (de preferência um simples, USB 2.0, formatado em FAT32). Não é problema do Glass Home. |
 
 ## Para quem quer ir além
 
