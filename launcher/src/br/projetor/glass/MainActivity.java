@@ -55,6 +55,72 @@ public class MainActivity extends Activity {
         "com.softwinner.miracastReceiver", "com.htc.htcsettings", "com.android.tv.settings"
     };
 
+    // Seletor de fonte do fabricante (HDMI1/2/3, CVBS). Abre por cima da home.
+    private static final String SOURCE_PKG = "com.softwinner.awsource";
+    private static final String SOURCE_CLS = "com.softwinner.awsource.MainActivity";
+
+    // ===================== idiomas =====================
+    // O Glass Home segue o idioma do sistema: portugues, espanhol ou ingles (padrao).
+    // Para trocar, use o botao de idioma no topo (abre a tela de idioma do Android).
+    private static int lang() {
+        String l = java.util.Locale.getDefault().getLanguage();
+        return l.equals("pt") ? 0 : l.equals("es") ? 2 : 1;
+    }
+
+    private static final int S_MOVIES = 0, S_SERIES = 1, S_ALL_APPS = 2, S_FAV_ADD = 3, S_FAV_DEL = 4,
+        S_KEY_SAVED = 5, S_KEY_REMOVED = 6, S_NO_OVERVIEW = 7, S_NO_KEY = 8, S_LOADING = 9,
+        S_OFFLINE = 10, S_HINT = 11, S_HDMI = 12, S_LANG = 13, S_WATCH = 14, S_NO_SOURCE = 15,
+        S_ALL_APPS_BTN = 16, S_FILES = 17, S_FILES_HINT = 18, S_EMPTY = 19, S_NO_USB = 20,
+        S_NEED_PERM = 21, S_NO_APP = 22, S_FREE = 23, S_MORE = 24, S_USB_ON = 25, S_INTERNAL = 26,
+        S_NO_READ = 27;
+
+    private static final String[][] TXT = {
+        {"Filmes em alta", "Trending movies", "Películas populares"},
+        {"Séries em alta", "Trending series", "Series populares"},
+        {"Todos os apps", "All apps", "Todas las apps"},
+        {" adicionado aos favoritos", " added to favorites", " añadido a favoritos"},
+        {" removido dos favoritos", " removed from favorites", " quitado de favoritos"},
+        {"Chave do TMDB salva", "TMDB key saved", "Clave de TMDB guardada"},
+        {"Chave do TMDB removida", "TMDB key removed", "Clave de TMDB eliminada"},
+        {"Sinopse indisponível em português.", "No synopsis available in English.",
+            "Sinopsis no disponible en español."},
+        {"Recomendações desligadas: falta a chave do TMDB (veja o README do projeto).",
+            "Recommendations off: the TMDB key is missing (see the project README).",
+            "Recomendaciones desactivadas: falta la clave de TMDB (mira el README del proyecto)."},
+        {"Carregando recomendações...", "Loading recommendations...", "Cargando recomendaciones..."},
+        {"Sem conexão para carregar recomendações", "No connection to load recommendations",
+            "Sin conexión para cargar recomendaciones"},
+        {"Segure OK para favoritar / desfavoritar  ·  Voltar para a home",
+            "Hold OK to add / remove favorites  ·  Back to go home",
+            "Mantén OK para añadir / quitar favoritos  ·  Atrás para volver"},
+        {"Entrada HDMI", "HDMI input", "Entrada HDMI"},
+        {"Idioma", "Language", "Idioma"},
+        {"assistir ", "watch ", "ver "},
+        {"Seletor de fonte não encontrado neste aparelho", "Source selector not found on this device",
+            "Selector de fuente no encontrado en este equipo"},
+        {"Todos os apps", "All apps", "Todas las apps"},
+        {"Arquivos", "Files", "Archivos"},
+        {"OK abre  ·  Voltar sobe uma pasta", "OK opens  ·  Back goes up one folder",
+            "OK abre  ·  Atrás sube una carpeta"},
+        {"Pasta vazia", "Empty folder", "Carpeta vacía"},
+        {"Nenhum pendrive detectado", "No USB drive detected", "Ningún pendrive detectado"},
+        {"Permita que o Glass Home leia os arquivos. Aperte OK.",
+            "Allow Glass Home to read your files. Press OK.",
+            "Permite que Glass Home lea los archivos. Pulsa OK."},
+        {"Nenhum app instalado abre este tipo de arquivo", "No installed app opens this file type",
+            "Ninguna app instalada abre este tipo de archivo"},
+        {"%1$s livres de %2$s", "%1$s free of %2$s", "%1$s libres de %2$s"},
+        {"... e mais %d itens", "... and %d more items", "... y %d elementos más"},
+        {"Pendrive conectado", "USB drive connected", "Pendrive conectado"},
+        {"Armazenamento interno", "Internal storage", "Almacenamiento interno"},
+        {"Não foi possível ler esta pasta", "Could not read this folder", "No se pudo leer esta carpeta"},
+    };
+
+    private static String t(int id) { return TXT[id][lang()]; }
+
+    // idioma pedido ao TMDB (ex.: pt-BR, en-US, es-ES)
+    private static String tmdbLang() { return java.util.Locale.getDefault().toLanguageTag(); }
+
     private float d;
     private SharedPreferences prefs;
     private String focusPkg;
@@ -66,7 +132,14 @@ public class MainActivity extends Activity {
         d = getResources().getDisplayMetrics().density;
         prefs = getSharedPreferences("glass", MODE_PRIVATE);
         readKeyFromIntent(getIntent());
+        registerMediaReceiver();
         build();
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(mediaReceiver); } catch (Exception e) { }
+        super.onDestroy();
     }
 
     @Override
@@ -74,6 +147,8 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         readKeyFromIntent(i);
         showAll = false;
+        showFiles = false;
+        cwd = null;
         build();
     }
 
@@ -89,8 +164,8 @@ public class MainActivity extends Activity {
         String k = i.getStringExtra("tmdb_key");
         prefs.edit().putString("tmdb_key", k == null ? "" : k.trim()).apply();
         cache[0] = null; cache[1] = null; genreNames[0] = null; genreNames[1] = null;
-        Toast.makeText(this, k == null || k.trim().length() == 0 ? "Chave do TMDB removida"
-            : "Chave do TMDB salva", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, t(k == null || k.trim().length() == 0 ? S_KEY_REMOVED : S_KEY_SAVED),
+            Toast.LENGTH_SHORT).show();
     }
 
     private int dp(int v) { return (int) (v * d + 0.5f); }
@@ -114,7 +189,7 @@ public class MainActivity extends Activity {
         if (f.contains(pkg)) { f.remove(pkg); now = false; } else { f.add(pkg); now = true; }
         saveFavs(f);
         focusPkg = showAll ? pkg : null;
-        Toast.makeText(this, label + (now ? " adicionado aos favoritos" : " removido dos favoritos"),
+        Toast.makeText(this, label + t(now ? S_FAV_ADD : S_FAV_DEL),
             Toast.LENGTH_SHORT).show();
         build();
     }
@@ -170,7 +245,9 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{0xFF05070D, 0xFF0B1224, 0xFF1A1033}));
-        if (showAll) buildAll(root, apps); else buildHome(root, apps);
+        if (showFiles) buildFiles(root);
+        else if (showAll) buildAll(root, apps);
+        else buildHome(root, apps);
         setContentView(root);
     }
 
@@ -196,24 +273,47 @@ public class MainActivity extends Activity {
         clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         clockBox.addView(clock);
         TextClock date = new TextClock(this);
-        date.setFormat24Hour("EEEE, d 'de' MMMM");
-        date.setFormat12Hour("EEEE, d 'de' MMMM");
+        String dpat = android.text.format.DateFormat.getBestDateTimePattern(
+            java.util.Locale.getDefault(), "EEEEdMMMM");
+        date.setFormat24Hour(dpat);
+        date.setFormat12Hour(dpat);
         date.setTextColor(0xB3FFFFFF);
         date.setTextSize(15);
         clockBox.addView(date);
 
         LinearLayout btns = new LinearLayout(this);
         btns.setOrientation(LinearLayout.HORIZONTAL);
+        btns.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(btns, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // nome do botao focado, a esquerda dos botoes
+        btnLabel = new TextView(this);
+        btnLabel.setTextColor(0xE6FFFFFF);
+        btnLabel.setTextSize(13);
+        btnLabel.setPadding(0, 0, dp(4), 0);
+        btns.addView(btnLabel);
+
+        if (canStart(sourceIntent())) {
+            btns.addView(roundButton(new HdmiIcon(this), t(S_HDMI), new View.OnClickListener() {
+                public void onClick(View v) { openHdmi(); }
+            }));
+        }
+        btns.addView(roundButton(new TypeIcon(this, K_FOLDER, true), t(S_FILES), new View.OnClickListener() {
+            public void onClick(View v) { openFiles(); }
+        }));
+        btns.addView(roundButton(new GlobeIcon(this), t(S_LANG), new View.OnClickListener() {
+            public void onClick(View v) { openLanguage(); }
+        }));
         for (String p : TOP_BTNS) {
             final App a = find(apps, p);
             if (a == null) continue;
-            btns.addView(roundButton(a.icon, null, new View.OnClickListener() {
+            ImageView iv = new ImageView(this);
+            iv.setImageDrawable(a.icon);
+            btns.addView(roundButton(iv, a.label, new View.OnClickListener() {
                 public void onClick(View v) { launch(a); }
             }));
         }
-        btns.addView(roundButton(null, "grid", new View.OnClickListener() {
+        btns.addView(roundButton(new GridIcon(this), t(S_ALL_APPS_BTN), new View.OnClickListener() {
             public void onClick(View v) { showAll = true; build(); }
         }));
 
@@ -221,8 +321,8 @@ public class MainActivity extends Activity {
         LinearLayout mh = new LinearLayout(this);
         mh.setOrientation(LinearLayout.HORIZONTAL);
         mh.setGravity(Gravity.CENTER_VERTICAL);
-        mh.addView(chip("Filmes em alta", 0));
-        mh.addView(chip("Séries em alta", 1));
+        mh.addView(chip(t(S_MOVIES), 0));
+        mh.addView(chip(t(S_SERIES), 1));
         moviesLabel = new TextView(this);
         moviesLabel.setTextColor(0xCCFFFFFF);
         moviesLabel.setTextSize(13);
@@ -300,26 +400,27 @@ public class MainActivity extends Activity {
         first.requestFocus();
     }
 
-    private View roundButton(Drawable icon, String kind, View.OnClickListener click) {
+    private TextView btnLabel;
+
+    private View roundButton(View icon, final String label, View.OnClickListener click) {
         FrameLayout f = new FrameLayout(this);
         f.setFocusable(true);
         f.setClickable(true);
         f.setBackground(circle(false));
+        f.setContentDescription(label);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
         lp.leftMargin = dp(12);
         f.setLayoutParams(lp);
-        if (icon != null) {
-            ImageView iv = new ImageView(this);
-            iv.setImageDrawable(icon);
-            FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER);
-            f.addView(iv, ilp);
-        } else {
-            f.addView(new GridIcon(this), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
-        }
+        int sz = icon instanceof ImageView ? 24 : 22;
+        f.addView(icon, new FrameLayout.LayoutParams(dp(sz), dp(sz), Gravity.CENTER));
         f.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             public void onFocusChange(View v, boolean fo) {
                 v.setBackground(circle(fo));
                 v.animate().scaleX(fo ? 1.15f : 1f).scaleY(fo ? 1.15f : 1f).setDuration(120).start();
+                if (btnLabel != null) {
+                    if (fo) btnLabel.setText(label);
+                    else if (label.equals(btnLabel.getText().toString())) btnLabel.setText("");
+                }
             }
         });
         f.setOnClickListener(click);
@@ -400,7 +501,7 @@ public class MainActivity extends Activity {
         p.setGravity(Gravity.CENTER);
         c.addView(p);
         TextView tv = new TextView(this);
-        tv.setText("Todos os apps");
+        tv.setText(t(S_ALL_APPS));
         tv.setTextColor(0xFFFFFFFF);
         tv.setTextSize(10);
         tv.setSingleLine(true);
@@ -419,7 +520,6 @@ public class MainActivity extends Activity {
     }
 
     // ===================== filmes em alta (feed publico da loja de filmes, sem chave) =====================
-    private static final String[] MOVIES_TITLES = {"Filmes em alta", "S\u00E9ries em alta"};
     private static final String[] TMDB_KIND = {"movie", "tv"};
 
     private static class Movie { String title, year, genres, overview; double rating; Bitmap poster; }
@@ -432,7 +532,7 @@ public class MainActivity extends Activity {
         java.util.Map<Integer, String> m = new java.util.HashMap<Integer, String>();
         try {
             JSONArray g = new JSONObject(httpGet("https://api.themoviedb.org/3/genre/" + TMDB_KIND[t]
-                + "/list?language=pt-BR&api_key=" + tmdbKey())).getJSONArray("genres");
+                + "/list?language=" + tmdbLang() + "&api_key=" + tmdbKey())).getJSONArray("genres");
             for (int i = 0; i < g.length(); i++)
                 m.put(g.getJSONObject(i).getInt("id"), g.getJSONObject(i).getString("name"));
             genreNames[t] = m;
@@ -515,13 +615,14 @@ public class MainActivity extends Activity {
             + "★ " + String.format(java.util.Locale.US, "%.1f", m.rating) + " TMDB";
         infoMeta.setText(meta);
         infoGenres.setText(m.genres);
-        infoOverview.setText(m.overview.length() > 0 ? m.overview : "Sinopse indisponível em português.");
+        infoOverview.setText(m.overview.length() > 0 ? m.overview : t(S_NO_OVERVIEW));
         infoPanel.setVisibility(View.VISIBLE);
     }
 
     private static final List<Movie>[] cache = new List[2];
     private static final long[] cacheAt = new long[2];
     private static final boolean[] fetching = new boolean[2];
+    private static String cacheLang = "";
     private static int tab = 0;
     private LinearLayout moviesRow;
     private TextView moviesLabel;
@@ -566,6 +667,12 @@ public class MainActivity extends Activity {
     }
 
     private void loadMovies() {
+        // idioma do sistema mudou: busca de novo titulos, sinopses e generos no idioma novo
+        final String lg = tmdbLang();
+        if (!lg.equals(cacheLang)) {
+            cacheLang = lg;
+            cache[0] = null; cache[1] = null; genreNames[0] = null; genreNames[1] = null;
+        }
         final int t = tab;
         boolean fresh = cache[t] != null && System.currentTimeMillis() - cacheAt[t] < 3 * 3600 * 1000L;
         if (fresh || fetching[t] || tmdbKey().length() == 0) { fillMovies(); return; }
@@ -577,7 +684,7 @@ public class MainActivity extends Activity {
                 try {
                     java.util.Map<Integer, String> gn = loadGenres(t);
                     String url = "https://api.themoviedb.org/3/trending/" + TMDB_KIND[t]
-                        + "/week?language=pt-BR&api_key=" + tmdbKey();
+                        + "/week?language=" + lg + "&api_key=" + tmdbKey();
                     JSONArray en = new JSONObject(httpGet(url)).getJSONArray("results");
                     for (int i = 0; i < en.length() && out.size() < 12; i++) {
                         JSONObject e = en.getJSONObject(i);
@@ -603,7 +710,7 @@ public class MainActivity extends Activity {
                         if (m.poster != null) out.add(m);
                     }
                 } catch (Exception ex) { }
-                if (!out.isEmpty()) { cache[t] = out; cacheAt[t] = System.currentTimeMillis(); }
+                if (!out.isEmpty() && lg.equals(cacheLang)) { cache[t] = out; cacheAt[t] = System.currentTimeMillis(); }
                 fetching[t] = false;
                 runOnUiThread(new Runnable() {
                     public void run() { if (t == tab) fillMovies(); }
@@ -638,18 +745,16 @@ public class MainActivity extends Activity {
     }
 
     private void fillMovies() {
-        if (moviesRow == null || showAll) return;
+        if (moviesRow == null || showAll || showFiles) return;
         moviesRow.removeAllViews();
         if (cache[tab] == null) {
-            TextView t = new TextView(this);
-            if (tmdbKey().length() == 0)
-                t.setText("Recomenda\u00E7\u00F5es desligadas: falta a chave do TMDB (veja o README do projeto).");
-            else
-            t.setText(fetching[tab] ? "Carregando recomenda\u00E7\u00F5es..." : "Sem conex\u00E3o para carregar recomenda\u00E7\u00F5es");
-            t.setTextColor(0x99FFFFFF);
-            t.setTextSize(14);
-            t.setPadding(dp(8), 0, 0, 0);
-            moviesRow.addView(t);
+            TextView msg = new TextView(this);
+            if (tmdbKey().length() == 0) msg.setText(t(S_NO_KEY));
+            else msg.setText(t(fetching[tab] ? S_LOADING : S_OFFLINE));
+            msg.setTextColor(0x99FFFFFF);
+            msg.setTextSize(14);
+            msg.setPadding(dp(8), 0, 0, 0);
+            moviesRow.addView(msg);
             if (infoPanel != null) infoPanel.setVisibility(View.GONE);
             return;
         }
@@ -703,7 +808,7 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 try {
                     Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(
-                        "https://www.google.com/search?q=" + URLEncoder.encode("assistir " + m.title, "UTF-8")));
+                        "https://www.google.com/search?q=" + URLEncoder.encode(t(S_WATCH) + m.title, "UTF-8")));
                     i.setPackage("com.android.chrome");
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
@@ -735,13 +840,411 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ===================== HDMI e idioma =====================
+    private Intent sourceIntent() {
+        Intent i = new Intent(Intent.ACTION_MAIN);
+        i.setClassName(SOURCE_PKG, SOURCE_CLS);
+        return i;
+    }
+
+    private boolean canStart(Intent i) {
+        return getPackageManager().resolveActivity(i, 0) != null;
+    }
+
+    private boolean tryStart(Intent i) {
+        try {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    // Abre o seletor de fonte do fabricante (HDMI1, HDMI2, HDMI3, CVBS).
+    // O pedido padrao do Android (TvContract passthrough) nao funciona neste firmware.
+    private void openHdmi() {
+        if (!tryStart(sourceIntent()))
+            Toast.makeText(this, t(S_NO_SOURCE), Toast.LENGTH_SHORT).show();
+    }
+
+    // Tela de idioma do Android TV (painel escuro); se nao existir, a do fabricante.
+    private void openLanguage() {
+        if (tryStart(new Intent(android.provider.Settings.ACTION_LOCALE_SETTINGS))) return;
+        if (tryStart(new Intent("action.htcsettings.language"))) return;
+        tryStart(new Intent(android.provider.Settings.ACTION_SETTINGS));
+    }
+
+    // Icone de conector HDMI desenhado a mao
+    private static class HdmiIcon extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        HdmiIcon(Context c) { super(c); p.setColor(0xFFFFFFFF); }
+        @Override protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight();
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(w / 11f);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            android.graphics.Path s = new android.graphics.Path();
+            s.moveTo(w * 0.06f, h * 0.30f);
+            s.lineTo(w * 0.94f, h * 0.30f);
+            s.lineTo(w * 0.94f, h * 0.52f);
+            s.lineTo(w * 0.78f, h * 0.72f);
+            s.lineTo(w * 0.22f, h * 0.72f);
+            s.lineTo(w * 0.06f, h * 0.52f);
+            s.close();
+            cv.drawPath(s, p);
+            // contatos
+            p.setStyle(Paint.Style.FILL);
+            cv.drawRoundRect(new RectF(w * 0.26f, h * 0.44f, w * 0.74f, h * 0.54f), w * 0.04f, w * 0.04f, p);
+        }
+    }
+
+    // Icone de globo (idioma) desenhado a mao
+    private static class GlobeIcon extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        GlobeIcon(Context c) { super(c); p.setColor(0xFFFFFFFF); p.setStyle(Paint.Style.STROKE); }
+        @Override protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight();
+            float sw = w / 13f;
+            p.setStrokeWidth(sw);
+            RectF all = new RectF(sw, sw, w - sw, h - sw);
+            cv.drawOval(all, p);
+            cv.drawOval(new RectF(w * 0.32f, sw, w * 0.68f, h - sw), p);
+            cv.drawLine(sw, h / 2f, w - sw, h / 2f, p);
+            cv.drawLine(w * 0.16f, h * 0.28f, w * 0.84f, h * 0.28f, p);
+            cv.drawLine(w * 0.16f, h * 0.72f, w * 0.84f, h * 0.72f, p);
+        }
+    }
+
+    // ===================== ARQUIVOS (armazenamento interno e pendrives) =====================
+    private boolean showFiles = false;
+    private java.io.File cwd = null;    // null = lista de unidades
+    private String focusName = null;    // pasta de onde voltamos, para manter a selecao nela
+    private static final int MAX_FILES = 400;
+    private static final int REQ_STORAGE = 7;
+
+    private static final int K_FOLDER = 0, K_VIDEO = 1, K_AUDIO = 2, K_IMAGE = 3, K_APK = 4,
+        K_FILE = 5, K_DRIVE = 6, K_USB = 7;
+
+    private static class Vol { String name; java.io.File dir; boolean usb; }
+
+    private void openFiles() {
+        showFiles = true;
+        cwd = null;
+        if (!hasStoragePerm()) askStoragePerm();
+        build();
+    }
+
+    private boolean hasStoragePerm() {
+        return checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+            == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void askStoragePerm() {
+        requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_STORAGE);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == REQ_STORAGE && showFiles) build();
+    }
+
+    // pendrive conectado ou removido: avisa e atualiza a tela de arquivos
+    private final android.content.BroadcastReceiver mediaReceiver = new android.content.BroadcastReceiver() {
+        public void onReceive(Context c, Intent i) {
+            boolean on = Intent.ACTION_MEDIA_MOUNTED.equals(i.getAction());
+            if (on) Toast.makeText(c, t(S_USB_ON), Toast.LENGTH_SHORT).show();
+            if (!showFiles) return;
+            if (!on && cwd != null && i.getData() != null && i.getData().getPath() != null
+                    && cwd.getAbsolutePath().startsWith(i.getData().getPath())) cwd = null;
+            build();
+        }
+    };
+
+    private void registerMediaReceiver() {
+        android.content.IntentFilter f = new android.content.IntentFilter();
+        f.addAction(Intent.ACTION_MEDIA_MOUNTED);
+        f.addAction(Intent.ACTION_MEDIA_UNMOUNTED);
+        f.addAction(Intent.ACTION_MEDIA_REMOVED);
+        f.addAction(Intent.ACTION_MEDIA_BAD_REMOVAL);
+        f.addDataScheme("file");
+        try { registerReceiver(mediaReceiver, f); } catch (Exception e) { }
+    }
+
+    private List<Vol> volumes() {
+        List<Vol> out = new ArrayList<Vol>();
+        try {
+            android.os.storage.StorageManager sm =
+                (android.os.storage.StorageManager) getSystemService(STORAGE_SERVICE);
+            for (android.os.storage.StorageVolume v : sm.getStorageVolumes()) {
+                String st = v.getState();
+                if (!android.os.Environment.MEDIA_MOUNTED.equals(st)
+                        && !android.os.Environment.MEDIA_MOUNTED_READ_ONLY.equals(st)) continue;
+                java.io.File dir = volDir(v);
+                if (dir == null) continue;
+                Vol x = new Vol();
+                x.usb = v.isRemovable();
+                x.name = v.isPrimary() ? t(S_INTERNAL) : v.getDescription(this);
+                x.dir = dir;
+                out.add(x);
+            }
+        } catch (Exception e) { }
+        if (out.isEmpty()) {
+            Vol x = new Vol();
+            x.name = t(S_INTERNAL);
+            x.dir = android.os.Environment.getExternalStorageDirectory();
+            out.add(x);
+        }
+        return out;
+    }
+
+    private static java.io.File volDir(android.os.storage.StorageVolume v) {
+        if (android.os.Build.VERSION.SDK_INT >= 30) return v.getDirectory();
+        try { return (java.io.File) v.getClass().getMethod("getPathFile").invoke(v); }
+        catch (Exception e) { return null; }
+    }
+
+    private boolean isVolumeRoot(java.io.File d) { return volumeName(d) != null; }
+
+    // nome da unidade se d for a raiz dela (ex.: "Armazenamento interno"), senao null
+    private String volumeName(java.io.File d) {
+        for (Vol v : volumes()) if (v.dir.getAbsolutePath().equals(d.getAbsolutePath())) return v.name;
+        return null;
+    }
+
+    private static int kindOf(String name) {
+        int dot = name.lastIndexOf('.');
+        String e = dot >= 0 ? name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT) : "";
+        if (",mp4,mkv,avi,mov,wmv,flv,webm,m4v,ts,3gp,mpg,mpeg,vob,".contains("," + e + ",")) return K_VIDEO;
+        if (",mp3,flac,wav,aac,ogg,m4a,wma,opus,".contains("," + e + ",")) return K_AUDIO;
+        if (",jpg,jpeg,png,gif,bmp,webp,heic,".contains("," + e + ",")) return K_IMAGE;
+        if (e.equals("apk")) return K_APK;
+        return K_FILE;
+    }
+
+    private void openFile(java.io.File f) {
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(FilesProvider.uriFor(f), FilesProvider.mimeOf(f.getName()));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); }
+        catch (Exception e) { Toast.makeText(this, t(S_NO_APP), Toast.LENGTH_SHORT).show(); }
+    }
+
+    private void buildFiles(LinearLayout root) {
+        root.setPadding(dp(40), dp(16), dp(40), dp(8));
+
+        TextView title = new TextView(this);
+        String vn = cwd == null ? null : volumeName(cwd);
+        title.setText(cwd == null ? t(S_FILES) : vn != null ? vn : cwd.getName());
+        title.setTextColor(0xFFFFFFFF);
+        title.setTextSize(24);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        root.addView(title);
+        if (cwd != null) {
+            TextView path = new TextView(this);
+            path.setText(cwd.getAbsolutePath());
+            path.setTextColor(0x80FFFFFF);
+            path.setTextSize(12);
+            path.setSingleLine(true);
+            path.setEllipsize(android.text.TextUtils.TruncateAt.START);
+            root.addView(path);
+        }
+
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        // folga nas bordas: a linha focada cresce um pouco e nao pode ser cortada
+        list.setPadding(dp(14), dp(6), dp(14), dp(4));
+        sv.addView(list);
+        root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        TextView hint = new TextView(this);
+        hint.setText(t(S_FILES_HINT));
+        hint.setTextColor(0x99FFFFFF);
+        hint.setTextSize(12);
+        hint.setPadding(dp(4), dp(6), 0, 0);
+        root.addView(hint);
+
+        if (!hasStoragePerm()) {
+            fileRow(list, K_FOLDER, t(S_NEED_PERM), "", new View.OnClickListener() {
+                public void onClick(View v) { askStoragePerm(); }
+            }).requestFocus();
+            return;
+        }
+
+        View first = null, toFocus = null;
+        if (cwd == null) {
+            boolean anyUsb = false;
+            for (final Vol v : volumes()) {
+                anyUsb |= v.usb;
+                String sub = String.format(t(S_FREE),
+                    android.text.format.Formatter.formatShortFileSize(this, v.dir.getUsableSpace()),
+                    android.text.format.Formatter.formatShortFileSize(this, v.dir.getTotalSpace()));
+                View r = fileRow(list, v.usb ? K_USB : K_DRIVE, v.name, sub, new View.OnClickListener() {
+                    public void onClick(View x) { cwd = v.dir; build(); }
+                });
+                if (first == null) first = r;
+                if (focusName != null && v.dir.getName().equals(focusName)) toFocus = r;
+            }
+            if (!anyUsb) note(list, t(S_NO_USB));
+        } else {
+            java.io.File[] fs = cwd.listFiles();
+            if (fs == null) note(list, t(S_NO_READ));
+            List<java.io.File> items = new ArrayList<java.io.File>();
+            if (fs != null) for (java.io.File f : fs) if (!f.getName().startsWith(".")) items.add(f);
+            final Collator col = Collator.getInstance();
+            Collections.sort(items, new Comparator<java.io.File>() {
+                public int compare(java.io.File a, java.io.File b) {
+                    if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
+                    return col.compare(a.getName(), b.getName());
+                }
+            });
+            if (fs != null && items.isEmpty()) note(list, t(S_EMPTY));
+            java.text.DateFormat df = android.text.format.DateFormat.getDateFormat(this);
+            for (int n = 0; n < items.size() && n < MAX_FILES; n++) {
+                final java.io.File f = items.get(n);
+                boolean dir = f.isDirectory();
+                String sub = df.format(new java.util.Date(f.lastModified()));
+                if (!dir) sub = android.text.format.Formatter.formatShortFileSize(this, f.length()) + "   " + sub;
+                View r = fileRow(list, dir ? K_FOLDER : kindOf(f.getName()), f.getName(), sub,
+                    new View.OnClickListener() {
+                        public void onClick(View x) {
+                            if (f.isDirectory()) { cwd = f; build(); } else openFile(f);
+                        }
+                    });
+                if (first == null) first = r;
+                if (f.getName().equals(focusName)) toFocus = r;
+            }
+            if (items.size() > MAX_FILES) note(list, String.format(t(S_MORE), items.size() - MAX_FILES));
+        }
+        if (toFocus != null) toFocus.requestFocus(); else if (first != null) first.requestFocus();
+        focusName = null;
+    }
+
+    private void note(LinearLayout list, String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(0x99FFFFFF);
+        tv.setTextSize(13);
+        tv.setPadding(dp(12), dp(10), dp(12), dp(6));
+        list.addView(tv);
+    }
+
+    // linha de vidro: icone, nome e detalhe a direita (sem tag de pacote: segurar OK nao favorita)
+    private View fileRow(LinearLayout list, int kind, String name, String sub, View.OnClickListener click) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(dp(12), dp(6), dp(14), dp(6));
+        c.setFocusable(true);
+        c.setClickable(true);
+        c.setBackground(glass(false));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        lp.setMargins(dp(4), dp(3), dp(4), dp(3));
+        c.addView(new TypeIcon(this, kind, false), new LinearLayout.LayoutParams(dp(30), dp(30)));
+        TextView tv = new TextView(this);
+        tv.setText(name);
+        tv.setTextColor(0xFFFFFFFF);
+        tv.setTextSize(14);
+        tv.setSingleLine(true);
+        tv.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        tv.setPadding(dp(12), 0, dp(8), 0);
+        c.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView st = new TextView(this);
+        st.setText(sub);
+        st.setTextColor(0x99FFFFFF);
+        st.setTextSize(12);
+        st.setSingleLine(true);
+        c.addView(st);
+        c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            public void onFocusChange(View v, boolean f) {
+                v.setBackground(glass(f));
+                v.animate().scaleX(f ? 1.02f : 1f).scaleY(f ? 1.02f : 1f).setDuration(120).start();
+            }
+        });
+        c.setOnClickListener(click);
+        list.addView(c, lp);
+        return c;
+    }
+
+    // Icones dos arquivos desenhados a mao (pasta, video, musica, imagem, apk, arquivo, unidade, pendrive)
+    private static class TypeIcon extends View {
+        private static final int[] COLORS = {0xFFFFC857, 0xFFFF6B6B, 0xFFB388FF, 0xFF4FC3F7,
+            0xFF7CDB8A, 0xFF90A4AE, 0xFF78909C, 0xFF26C6DA};
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int kind;
+        private final boolean mono;
+        TypeIcon(Context c, int kind, boolean mono) { super(c); this.kind = kind; this.mono = mono; }
+
+        @Override protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight();
+            int col = mono ? 0xFFFFFFFF : COLORS[kind];
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(col);
+            if (kind == K_FOLDER) {
+                android.graphics.Path f = new android.graphics.Path();
+                f.moveTo(w * 0.06f, h * 0.22f);
+                f.lineTo(w * 0.40f, h * 0.22f);
+                f.lineTo(w * 0.50f, h * 0.32f);
+                f.lineTo(w * 0.94f, h * 0.32f);
+                f.lineTo(w * 0.94f, h * 0.82f);
+                f.lineTo(w * 0.06f, h * 0.82f);
+                f.close();
+                if (mono) {
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(w / 11f);
+                    p.setStrokeJoin(Paint.Join.ROUND);
+                }
+                cv.drawPath(f, p);
+                return;
+            }
+            float r = w * 0.2f;
+            cv.drawRoundRect(new RectF(w * 0.08f, h * 0.08f, w * 0.92f, h * 0.92f), r, r, p);
+            p.setColor(0xFFFFFFFF);
+            android.graphics.Path g = new android.graphics.Path();
+            switch (kind) {
+                case K_VIDEO:
+                    g.moveTo(w * 0.40f, h * 0.30f); g.lineTo(w * 0.70f, h * 0.50f); g.lineTo(w * 0.40f, h * 0.70f); g.close();
+                    cv.drawPath(g, p);
+                    break;
+                case K_AUDIO:
+                    cv.drawCircle(w * 0.40f, h * 0.66f, w * 0.10f, p);
+                    cv.drawRect(w * 0.46f, h * 0.26f, w * 0.53f, h * 0.66f, p);
+                    cv.drawRect(w * 0.46f, h * 0.26f, w * 0.68f, h * 0.34f, p);
+                    break;
+                case K_IMAGE:
+                    g.moveTo(w * 0.22f, h * 0.74f); g.lineTo(w * 0.42f, h * 0.44f); g.lineTo(w * 0.56f, h * 0.62f);
+                    g.lineTo(w * 0.64f, h * 0.52f); g.lineTo(w * 0.78f, h * 0.74f); g.close();
+                    cv.drawPath(g, p);
+                    cv.drawCircle(w * 0.66f, h * 0.32f, w * 0.07f, p);
+                    break;
+                case K_APK:
+                case K_USB:
+                    p.setTextAlign(Paint.Align.CENTER);
+                    p.setTypeface(Typeface.DEFAULT_BOLD);
+                    p.setTextSize(w * 0.28f);
+                    cv.drawText(kind == K_APK ? "APK" : "USB", w / 2f, h * 0.60f, p);
+                    break;
+                case K_DRIVE:
+                    cv.drawRoundRect(new RectF(w * 0.24f, h * 0.36f, w * 0.76f, h * 0.64f), w * 0.05f, w * 0.05f, p);
+                    p.setColor(col);
+                    cv.drawCircle(w * 0.64f, h * 0.50f, w * 0.05f, p);
+                    break;
+                default:
+                    for (int i = 0; i < 3; i++)
+                        cv.drawRect(w * 0.28f, h * (0.32f + i * 0.14f), w * (i == 2 ? 0.56f : 0.72f), h * (0.38f + i * 0.14f), p);
+            }
+        }
+    }
+
     // ===================== TODOS OS APPS (lista com estrelas) =====================
     private void buildAll(LinearLayout root, List<App> apps) {
         root.setPadding(dp(40), dp(16), dp(40), dp(8));
         List<String> favs = loadFavs();
 
         TextView title = new TextView(this);
-        title.setText("Todos os apps");
+        title.setText(t(S_ALL_APPS));
         title.setTextColor(0xFFFFFFFF);
         title.setTextSize(24);
         title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
@@ -755,7 +1258,7 @@ public class MainActivity extends Activity {
         root.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView hint = new TextView(this);
-        hint.setText("Segure OK para favoritar / desfavoritar  ·  Voltar para a home");
+        hint.setText(t(S_HINT));
         hint.setTextColor(0x99FFFFFF);
         hint.setTextSize(12);
         hint.setPadding(dp(4), dp(6), 0, 0);
@@ -833,7 +1336,7 @@ public class MainActivity extends Activity {
 
     // seta para cima na prateleira: vai sempre para o primeiro poster visivel (e nao para as abas)
     private boolean focusFirstVisiblePoster() {
-        if (showAll || moviesRow == null) return false;
+        if (showAll || showFiles || moviesRow == null) return false;
         android.graphics.Rect r = new android.graphics.Rect();
         for (int i = 0; i < moviesRow.getChildCount(); i++) {
             View c = moviesRow.getChildAt(i);
@@ -896,6 +1399,13 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (showFiles) {
+            if (cwd == null) { showFiles = false; build(); return; }
+            focusName = cwd.getName();
+            cwd = isVolumeRoot(cwd) ? null : cwd.getParentFile();
+            build();
+            return;
+        }
         if (showAll) { showAll = false; build(); }
     }
 }

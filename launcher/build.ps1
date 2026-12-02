@@ -23,7 +23,7 @@ if (-not $key) { Write-Host "Aviso: launcher\tmdb.key vazio ou ausente. O app se
 Set-Content "$root\src\br\projetor\glass\Secrets.java" -Value ('package br.projetor.glass; final class Secrets { static final String TMDB_KEY = ' + [char]34 + $key + [char]34 + '; }') -Encoding ascii
 
 # 1. manifest -> apk base
-& "$bt\aapt2.exe" link -o "$out\base.apk" -I $jar --manifest "$root\src\AndroidManifest.xml" --min-sdk-version 24 --target-sdk-version 30
+& "$bt\aapt2.exe" link -o "$out\base.apk" -I $jar --manifest "$root\src\AndroidManifest.xml" --min-sdk-version 24 --target-sdk-version 29
 # 2. javac
 $srcs = Get-ChildItem "$root\src" -Recurse -Filter *.java | ForEach-Object FullName
 & "$jbin\javac.exe" -encoding UTF-8 -source 8 -target 8 -bootclasspath $jar -d "$out\classes" $srcs

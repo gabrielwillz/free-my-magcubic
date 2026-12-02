@@ -10,6 +10,10 @@
 | Home: relógio, filmes em alta e seus apps | Passe a seleção num filme: sinopse, gêneros e nota |
 | ![Séries em alta](imagens/04-painel-serie.png) | ![Todos os apps](imagens/05-todos-os-apps.png) |
 | Aba de séries em alta | Todos os apps: segure OK para favoritar |
+| ![Arquivos](imagens/06-arquivos.png) | ![Entrada HDMI](imagens/07-entrada-hdmi.png) |
+| Arquivos: armazenamento interno e pendrive | Botão de HDMI: abre o seletor de fonte do projetor |
+
+**Novo na v1.1:** botões no topo para **trocar para a entrada HDMI**, abrir os **Arquivos** (gerenciador próprio, com pendrive) e **mudar o idioma**. O Glass Home agora fala português, inglês e espanhol e acompanha o idioma do sistema.
 
 > Testado num HY300 (Android 11). Deve funcionar em outros projetores e TV boxes com Android 7 ou mais novo.
 
@@ -79,6 +83,8 @@ O script instala o app, coloca como tela inicial e salva a sua chave. Pronto!
 - Setas do controle para navegar. Subindo até um pôster, abre o painel com os detalhes.
 - **OK** num pôster abre uma busca do filme no Chrome.
 - Em **Todos os apps**, **segure OK** num app para colocar ou tirar dos favoritos.
+- Botões redondos do topo, da esquerda para a direita: **Entrada HDMI**, **Arquivos**, **Idioma**, Miracast, configurações e todos os apps.
+- Em **Arquivos**, OK abre a pasta ou o arquivo (no app que você escolher) e Voltar sobe uma pasta. Na primeira vez, o projetor pede permissão para ler os arquivos: aceite.
 
 ---
 
@@ -129,6 +135,7 @@ Por segurança, **desligue a Depuração USB** nas Opções do desenvolvedor do 
 | A home mostra "falta a chave do TMDB" | Rode o passo 6 de novo com `-Chave`. |
 | Apareceu "Activity not started, intent has been delivered" | É normal, pode ignorar. |
 | O IP mudou | Acontece depois de reiniciar o roteador. Veja de novo no passo 2. |
+| "Nenhum pendrive detectado" com o pendrive conectado | O próprio Android não está vendo o pendrive (no meu HY300 a porta USB fica em modo dispositivo). Teste outro pendrive em FAT32 ou exFAT, ou use um adaptador OTG. Nenhum gerenciador de arquivos resolve isso. |
 
 ## Para quem quer ir além
 

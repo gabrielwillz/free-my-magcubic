@@ -15,6 +15,7 @@ Formato: data | mudança | como desfazer.
 | 21/11/2026 | Grupo 4 (segurança): removidos `com.askchat.andmiapkpure.ftetntgt` e `io.github.sherazi5110.cloudstream` (APKs guardados antes) | `adb install <apk guardado>` |
 
 | 21/11/2026 | Glass Home atualizado: abas "Filmes em alta" / "Séries em alta", painel de detalhes (sinopse, gêneros, nota), navegação cima/baixo previsível, aviso quando falta a chave do TMDB | reinstalar o APK anterior |
+| 02/12/2026 | Glass Home v1.1: botões Entrada HDMI, Arquivos (gerenciador próprio) e Idioma; textos em português, inglês e espanhol | `adb install -r GlassHome.apk` da v1.0 (Releases) |
 
 ## Comandos úteis
 

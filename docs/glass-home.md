@@ -1,14 +1,17 @@
 # Glass Home
 
-Tela inicial própria, feita para projetores Android fracos: um único arquivo Java, sem bibliotecas e sem Gradle. O APK tem uns 25 KB.
+Tela inicial própria, feita para projetores Android fracos: um único arquivo Java, sem bibliotecas e sem Gradle. O APK tem uns 40 KB.
 
 ![Navegação](../imagens/demo-filmes.gif)
 
 ## Funções
 
-- Relógio e data em português.
-- Botões rápidos no topo: Miracast (espelhar tela), configurações e "Todos os apps".
-- Abas **Filmes em alta** e **Séries em alta** (tendências da semana no TMDB, em português).
+- Relógio e data no idioma do sistema.
+- Botões rápidos no topo: **Entrada HDMI**, **Idioma**, Miracast (espelhar tela), configurações e "Todos os apps". Ao passar a seleção num botão, o nome dele aparece ao lado.
+- **Entrada HDMI** abre o seletor de fonte do próprio projetor (HDMI1, HDMI2, HDMI3, CVBS). O botão só aparece se o aparelho tiver esse seletor (`com.softwinner.awsource`).
+- **Arquivos** abre um gerenciador de arquivos próprio, no mesmo visual: armazenamento interno e pendrives, pastas primeiro, tamanho e data de cada arquivo, ícones por tipo (vídeo, música, imagem, APK). OK abre o arquivo no app que você escolher (player, galeria, instalador); Voltar sobe uma pasta. Quando um pendrive é conectado, aparece um aviso e a lista se atualiza.
+- **Idioma** abre a tela de idioma do Android. O Glass Home acompanha o idioma escolhido: português, inglês ou espanhol (outros idiomas ficam em inglês). Os filmes, as sinopses e os gêneros também vêm do TMDB nesse idioma.
+- Abas **Filmes em alta** e **Séries em alta** (tendências da semana no TMDB).
 - **Painel de detalhes:** ao passar a seleção num pôster, os pôsteres abrem espaço e aparecem ao lado o título, o ano, a nota do TMDB, os gêneros e a sinopse. Ao sair dos pôsteres, o painel some.
 - OK num pôster abre uma busca "assistir <título>" no Chrome.
 - Prateleira de favoritos. Na tela "Todos os apps", **segure OK** num app para adicionar ou tirar dos favoritos.
@@ -24,7 +27,8 @@ Tudo fica em `launcher/src/br/projetor/glass/MainActivity.java`:
 |---|---|
 | Favoritos iniciais | `DEFAULT_FAVS` (nomes de pacote separados por vírgula) |
 | Botões redondos do topo | `TOP_BTNS` |
-| Idioma das recomendações | `language=pt-BR` nas URLs do TMDB |
+| Textos e traduções | tabela `TXT` (uma linha por texto: português, inglês, espanhol) |
+| Botão de HDMI (outro aparelho) | `SOURCE_PKG` e `SOURCE_CLS` |
 | Cores | os valores `0xAARRGGBB` em `build()`, `tileBg()` e `buildInfoPanel()` |
 
 Para ver o nome de pacote dos seus apps: `adb shell pm list packages -3`.
@@ -86,3 +90,7 @@ adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c 
 
 - `QUERY_ALL_PACKAGES`: listar os apps instalados.
 - `INTERNET`: só para baixar a lista e os pôsteres do TMDB.
+- `READ_EXTERNAL_STORAGE`: ler pastas e pendrives na tela "Arquivos". É pedida na primeira vez que você abre essa tela.
+- `REQUEST_INSTALL_PACKAGES`: abrir um `.apk` pela tela "Arquivos" no instalador do Android. O Android ainda pergunta antes de instalar.
+
+O app usa `targetSdkVersion 29` com `requestLegacyExternalStorage`, porque é o jeito de o Android 11 deixar um app ler o pendrive e as pastas pelo caminho. Os arquivos são entregues aos outros apps só para leitura, por um `ContentProvider` próprio (`FilesProvider.java`), que não é exportado.
