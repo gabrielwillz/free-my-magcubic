@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
         S_OFFLINE = 10, S_HINT = 11, S_HDMI = 12, S_LANG = 13, S_WATCH = 14, S_NO_SOURCE = 15,
         S_ALL_APPS_BTN = 16, S_FILES = 17, S_FILES_HINT = 18, S_EMPTY = 19, S_NO_USB = 20,
         S_NEED_PERM = 21, S_NO_APP = 22, S_FREE = 23, S_MORE = 24, S_USB_ON = 25, S_INTERNAL = 26,
-        S_NO_READ = 27;
+        S_NO_READ = 27, S_SEC_USB = 28, S_USB_HINT = 29;
 
     private static final String[][] TXT = {
         {"Filmes em alta", "Trending movies", "Películas populares"},
@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         {"OK abre  ·  Voltar sobe uma pasta", "OK opens  ·  Back goes up one folder",
             "OK abre  ·  Atrás sube una carpeta"},
         {"Pasta vazia", "Empty folder", "Carpeta vacía"},
-        {"Nenhum pendrive detectado", "No USB drive detected", "Ningún pendrive detectado"},
+        {"Nenhum pendrive conectado", "No USB drive connected", "Ningún pendrive conectado"},
         {"Permita que o Glass Home leia os arquivos. Aperte OK.",
             "Allow Glass Home to read your files. Press OK.",
             "Permite que Glass Home lea los archivos. Pulsa OK."},
@@ -112,8 +112,11 @@ public class MainActivity extends Activity {
         {"%1$s livres de %2$s", "%1$s free of %2$s", "%1$s libres de %2$s"},
         {"... e mais %d itens", "... and %d more items", "... y %d elementos más"},
         {"Pendrive conectado", "USB drive connected", "Pendrive conectado"},
-        {"Armazenamento interno", "Internal storage", "Almacenamiento interno"},
+        {"Memória interna", "Internal memory", "Memoria interna"},
         {"Não foi possível ler esta pasta", "Could not read this folder", "No se pudo leer esta carpeta"},
+        {"Pendrive", "USB drive", "Pendrive"},
+        {"Encaixe o pendrive na porta USB do projetor", "Plug the USB drive into the projector",
+            "Conecta el pendrive al proyector"},
     };
 
     private static String t(int id) { return TXT[id][lang()]; }
@@ -1075,19 +1078,30 @@ public class MainActivity extends Activity {
 
         View first = null, toFocus = null;
         if (cwd == null) {
+            // dois lados: memoria interna a esquerda, pendrive(s) a direita
+            LinearLayout cols = new LinearLayout(this);
+            cols.setOrientation(LinearLayout.HORIZONTAL);
+            cols.setClipChildren(false); // o cartao focado cresce um pouco: nao cortar a borda
+            list.setClipChildren(false);
+            list.addView(cols, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout left = new LinearLayout(this), right = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            right.setOrientation(LinearLayout.VERTICAL);
+            left.setClipChildren(false);
+            right.setClipChildren(false);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            clp.setMargins(dp(6), dp(6), dp(6), dp(6));
+            cols.addView(left, clp);
+            cols.addView(right, new LinearLayout.LayoutParams(clp));
             boolean anyUsb = false;
             for (final Vol v : volumes()) {
                 anyUsb |= v.usb;
-                String sub = String.format(t(S_FREE),
-                    android.text.format.Formatter.formatShortFileSize(this, v.dir.getUsableSpace()),
-                    android.text.format.Formatter.formatShortFileSize(this, v.dir.getTotalSpace()));
-                View r = fileRow(list, v.usb ? K_USB : K_DRIVE, v.name, sub, new View.OnClickListener() {
-                    public void onClick(View x) { cwd = v.dir; build(); }
-                });
-                if (first == null) first = r;
-                if (focusName != null && v.dir.getName().equals(focusName)) toFocus = r;
+                View c = volumeCard(v.usb ? right : left, v);
+                if (first == null) first = c;
+                if (focusName != null && v.dir.getName().equals(focusName)) toFocus = c;
             }
-            if (!anyUsb) note(list, t(S_NO_USB));
+            if (!anyUsb) volumeCard(right, null);
         } else {
             java.io.File[] fs = cwd.listFiles();
             if (fs == null) note(list, t(S_NO_READ));
@@ -1120,6 +1134,99 @@ public class MainActivity extends Activity {
         }
         if (toFocus != null) toFocus.requestFocus(); else if (first != null) first.requestFocus();
         focusName = null;
+    }
+
+    // cartao de uma unidade: icone, nome, barra de espaco usado e espaco livre.
+    // v == null: cartao apagado "Nenhum pendrive conectado" (nao recebe foco).
+    private View volumeCard(LinearLayout col, final Vol v) {
+        boolean usb = v == null || v.usb;
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(18), dp(16), dp(18), dp(16));
+        c.setBackground(glass(false));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(150));
+        lp.setMargins(0, 0, 0, dp(12));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        c.addView(head);
+        head.addView(new TypeIcon(this, usb ? K_USB : K_DRIVE, false), new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(dp(14), 0, 0, 0);
+        head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView title = new TextView(this);
+        title.setText(usb ? t(S_SEC_USB) : t(S_INTERNAL));
+        title.setTextColor(0xFFFFFFFF);
+        title.setTextSize(18);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        names.addView(title);
+        TextView sub = new TextView(this);
+        sub.setTextColor(0x99FFFFFF);
+        sub.setTextSize(12);
+        sub.setSingleLine(true);
+        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        names.addView(sub);
+        c.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
+
+        if (v == null) {
+            sub.setText(t(S_NO_USB));
+            TextView hint = new TextView(this);
+            hint.setText(t(S_USB_HINT));
+            hint.setTextColor(0x80FFFFFF);
+            hint.setTextSize(12);
+            c.addView(hint);
+            c.setAlpha(0.55f);
+            col.addView(c, lp);
+            return c;
+        }
+
+        if (usb) sub.setText(v.name); else sub.setVisibility(View.GONE);
+        long total = v.dir.getTotalSpace(), free = v.dir.getUsableSpace();
+        UsageBar bar = new UsageBar(this, total > 0 ? 1f - (float) free / total : 0f, usb ? 0xFF26C6DA : 0xFF4FC3F7);
+        c.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)));
+        TextView space = new TextView(this);
+        space.setText(String.format(t(S_FREE),
+            android.text.format.Formatter.formatShortFileSize(this, free),
+            android.text.format.Formatter.formatShortFileSize(this, total)));
+        space.setTextColor(0xB3FFFFFF);
+        space.setTextSize(12);
+        space.setPadding(0, dp(6), 0, 0);
+        c.addView(space);
+
+        c.setFocusable(true);
+        c.setClickable(true);
+        c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            public void onFocusChange(View x, boolean f) {
+                x.setBackground(glass(f));
+                x.animate().scaleX(f ? 1.03f : 1f).scaleY(f ? 1.03f : 1f).setDuration(120).start();
+            }
+        });
+        c.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View x) { cwd = v.dir; build(); }
+        });
+        col.addView(c, lp);
+        return c;
+    }
+
+    // barra arredondada de espaco usado
+    private static class UsageBar extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float frac;
+        private final int color;
+        UsageBar(Context c, float frac, int color) {
+            super(c);
+            this.frac = Math.max(0f, Math.min(1f, frac));
+            this.color = color;
+        }
+        @Override protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight(), r = h / 2f;
+            p.setColor(0x33FFFFFF);
+            cv.drawRoundRect(new RectF(0, 0, w, h), r, r, p);
+            p.setColor(color);
+            if (frac > 0) cv.drawRoundRect(new RectF(0, 0, Math.max(h, w * frac), h), r, r, p);
+        }
     }
 
     private void note(LinearLayout list, String text) {

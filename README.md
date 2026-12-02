@@ -11,7 +11,7 @@
 | ![Séries em alta](imagens/04-painel-serie.png) | ![Todos os apps](imagens/05-todos-os-apps.png) |
 | Aba de séries em alta | Todos os apps: segure OK para favoritar |
 | ![Arquivos](imagens/06-arquivos.png) | ![Entrada HDMI](imagens/07-entrada-hdmi.png) |
-| Arquivos: armazenamento interno e pendrive | Botão de HDMI: abre o seletor de fonte do projetor |
+| Arquivos: memória interna e pendrive separados | Botão de HDMI: abre o seletor de fonte do projetor |
 
 **Novo na v1.1:** botões no topo para **trocar para a entrada HDMI**, abrir os **Arquivos** (gerenciador próprio, com pendrive) e **mudar o idioma**. O Glass Home agora fala português, inglês e espanhol e acompanha o idioma do sistema.
 

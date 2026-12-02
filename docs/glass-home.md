@@ -9,7 +9,7 @@ Tela inicial própria, feita para projetores Android fracos: um único arquivo J
 - Relógio e data no idioma do sistema.
 - Botões rápidos no topo: **Entrada HDMI**, **Idioma**, Miracast (espelhar tela), configurações e "Todos os apps". Ao passar a seleção num botão, o nome dele aparece ao lado.
 - **Entrada HDMI** abre o seletor de fonte do próprio projetor (HDMI1, HDMI2, HDMI3, CVBS). O botão só aparece se o aparelho tiver esse seletor (`com.softwinner.awsource`).
-- **Arquivos** abre um gerenciador de arquivos próprio, no mesmo visual: armazenamento interno e pendrives, pastas primeiro, tamanho e data de cada arquivo, ícones por tipo (vídeo, música, imagem, APK). OK abre o arquivo no app que você escolher (player, galeria, instalador); Voltar sobe uma pasta. Quando um pendrive é conectado, aparece um aviso e a lista se atualiza.
+- **Arquivos** abre um gerenciador de arquivos próprio, no mesmo visual: memória interna e pendrive em cartões separados (com o espaço livre de cada um), pastas primeiro, tamanho e data de cada arquivo, ícones por tipo (vídeo, música, imagem, APK). OK abre o arquivo no app que você escolher (player, galeria, instalador); Voltar sobe uma pasta. Quando um pendrive é conectado, aparece um aviso e a lista se atualiza.
 - **Idioma** abre a tela de idioma do Android. O Glass Home acompanha o idioma escolhido: português, inglês ou espanhol (outros idiomas ficam em inglês). Os filmes, as sinopses e os gêneros também vêm do TMDB nesse idioma.
 - Abas **Filmes em alta** e **Séries em alta** (tendências da semana no TMDB).
 - **Painel de detalhes:** ao passar a seleção num pôster, os pôsteres abrem espaço e aparecem ao lado o título, o ano, a nota do TMDB, os gêneros e a sinopse. Ao sair dos pôsteres, o painel some.
