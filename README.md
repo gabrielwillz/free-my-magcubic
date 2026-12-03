@@ -2,7 +2,6 @@
 
 **Liberte seu projetor Magcubic.** Inspirado no projeto *free-my-tv*: uma tela inicial bonita e leve para os projetores Android da Magcubic (HY300, HY320, L018, HY350 Max e outros), com **filmes e séries em alta** e seus apps favoritos. Mais um guia para deixar o projetor mais rápido. **Sem root, sem apagar nada, tudo reversível.**
 
-> Este projeto se chamava **Free My HY300**. Links antigos continuam funcionando.
 ![Navegando pelos filmes em alta](imagens/demo-filmes.gif)
 
 | | |
@@ -213,6 +212,10 @@ Por segurança, **desligue a Depuração USB** nas Opções do desenvolvedor do 
 Use por sua conta e risco. Cada lote de projetor pode vir com apps diferentes.
 
 Os pôsteres e sinopses vêm do TMDB. Este projeto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
+
+## Nome antigo
+
+Este projeto começou num HY300 e se chamava *Free My HY300*. Hoje é para os projetores Magcubic em geral. Links antigos continuam funcionando.
 
 ## Licença
 

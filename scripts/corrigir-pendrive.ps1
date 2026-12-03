@@ -1,5 +1,5 @@
 # Faz o pendrive parar de sumir alguns segundos depois de ligar o projetor.
-# So mexe no aparelho se ele tiver a mesma regra de fabrica do HY300; senao, avisa e nao faz nada.
+# So mexe no aparelho se ele tiver a regra de fabrica que desliga o pendrive (como o HY300); senao, avisa e nao faz nada.
 # Uso:      powershell -ExecutionPolicy Bypass -File .\scripts\corrigir-pendrive.ps1 -IP 192.168.x.x
 # Desfazer: powershell -ExecutionPolicy Bypass -File .\scripts\corrigir-pendrive.ps1 -IP 192.168.x.x -Desfazer
 param(

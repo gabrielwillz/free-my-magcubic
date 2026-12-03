@@ -74,17 +74,13 @@ adb install -r .\launcher\GlassHome.apk
 adb shell cmd package set-home-activity br.projetor.glass/.MainActivity
 ```
 
-Para voltar à home de fábrica do HY300:
-
-```powershell
-adb shell cmd package set-home-activity com.htc.htclauncherhighenglishd08/com.htc.activity.HomeActivity
-```
-
-Em outros aparelhos, descubra a home de fábrica com:
+Para voltar à tela inicial de fábrica, em qualquer modelo, use o `scripts\desfazer-tudo.ps1`: ele descobre sozinho qual é a do seu aparelho. Para ver a lista de telas iniciais instaladas:
 
 ```powershell
 adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME
 ```
+
+A de cada modelo, quando já se sabe, está na página dele em [modelos/](../modelos).
 
 ## Permissões
 
