@@ -102,6 +102,24 @@ A lista completa, o que **nunca** desativar e o porquê de cada app estão em [d
 
 ---
 
+## Opcional: fazer o pendrive funcionar
+
+No HY300, o pendrive aparece por alguns segundos e some. É uma configuração de fábrica: logo depois de ligar, o projetor tira a porta USB do "modo pendrive". Para corrigir, rode estes dois comandos:
+
+```powershell
+adb shell setprop persist.sys.usb0device 0
+```
+
+```powershell
+adb reboot
+```
+
+O projetor reinicia. Depois disso, com o pendrive encaixado, ele aparece em **Arquivos**, no cartão **Pendrive**.
+
+O projetor só lê pendrive formatado em **FAT32**.
+
+---
+
 ## Desfazer tudo
 
 Voltar a tela inicial de fábrica e reativar os apps:
@@ -117,6 +135,8 @@ adb shell cmd package set-home-activity com.htc.htclauncherhighenglishd08/com.ht
 ```
 
 Remover o Glass Home: `adb uninstall br.projetor.glass`
+
+Voltar a porta USB como veio de fábrica: `adb shell setprop persist.sys.usb0device 1`
 
 ## No final
 
@@ -135,7 +155,7 @@ Por segurança, **desligue a Depuração USB** nas Opções do desenvolvedor do 
 | A home mostra "falta a chave do TMDB" | Rode o passo 6 de novo com `-Chave`. |
 | Apareceu "Activity not started, intent has been delivered" | É normal, pode ignorar. |
 | O IP mudou | Acontece depois de reiniciar o roteador. Veja de novo no passo 2. |
-| "Nenhum pendrive detectado" com o pendrive conectado | O projetor sente o pendrive, mas o pendrive não responde. Tire e coloque de novo, com calma e até o fim. Se continuar, teste outro pendrive (de preferência um simples, USB 2.0, formatado em FAT32). Não é problema do Glass Home. |
+| "Nenhum pendrive conectado" com o pendrive encaixado | Faça o passo "Opcional: fazer o pendrive funcionar". Se continuar, confira se o pendrive está em FAT32 e encaixe de novo, até o fim. |
 
 ## Para quem quer ir além
 

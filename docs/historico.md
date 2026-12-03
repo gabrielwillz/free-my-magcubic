@@ -16,6 +16,7 @@ Formato: data | mudança | como desfazer.
 
 | 21/11/2026 | Glass Home atualizado: abas "Filmes em alta" / "Séries em alta", painel de detalhes (sinopse, gêneros, nota), navegação cima/baixo previsível, aviso quando falta a chave do TMDB | reinstalar o APK anterior |
 | 02/12/2026 | Glass Home v1.1: botões Entrada HDMI, Arquivos (gerenciador próprio) e Idioma; textos em português, inglês e espanhol | `adb install -r GlassHome.apk` da v1.0 (Releases) |
+| 03/12/2026 | Porta USB em modo host (`persist.sys.usb0device=0`): o pendrive passou a funcionar | `adb shell setprop persist.sys.usb0device 1` |
 
 ## Comandos úteis
 
