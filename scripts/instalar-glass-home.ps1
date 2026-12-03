@@ -7,9 +7,9 @@ param(
     [string]$Chave = "",
     [string]$Apk = ""
 )
+. "$PSScriptRoot\comum.ps1"
 
-$adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
-if (-not $adb) { Write-Host "adb nao encontrado. Rode: winget install Google.PlatformTools  e abra um PowerShell novo." -ForegroundColor Red; exit 1 }
+$adb = Find-Adb
 
 if (-not $Apk) {
     $Apk = @("$PSScriptRoot\GlassHome.apk", "$PSScriptRoot\..\GlassHome.apk", "$PSScriptRoot\..\launcher\GlassHome.apk", "$env:USERPROFILE\Downloads\GlassHome.apk") |
@@ -17,13 +17,14 @@ if (-not $Apk) {
 }
 if (-not $Apk -or -not (Test-Path $Apk)) { Write-Host "GlassHome.apk nao encontrado. Baixe em Releases e coloque na pasta Downloads." -ForegroundColor Red; exit 1 }
 
-$s = "${IP}:5555"
-& $adb connect $s
-Start-Sleep 2
-if ((& $adb -s $s get-state 2>&1) -notmatch "device") {
-    Write-Host "Nao conectou. Veja se o projetor esta ligado, no mesmo Wi-Fi, com Depuracao ADB ligada, e aceite o aviso na tela." -ForegroundColor Red
-    exit 1
+$s = Connect-Projetor $adb $IP
+$aparelho = Get-Aparelho $adb $s
+Show-Aparelho $aparelho
+if (-not $aparelho.EhHY300) {
+    Write-Host "Este modelo ainda nao foi testado. Deve funcionar; se algo der errado, abra uma issue no GitHub (veja o README)." -ForegroundColor Yellow
 }
+$fabrica = Get-HomeFabrica $adb $s
+if ($fabrica) { Write-Host "Tela inicial de fabrica: $fabrica (para voltar a ela, use desfazer-tudo.ps1)" }
 
 Write-Host "1/3 Instalando $Apk ..."
 & $adb -s $s install -r $Apk
@@ -40,3 +41,8 @@ if ($Chave) {
 & $adb -s $s shell input keyevent KEYCODE_HOME
 Write-Host ""
 Write-Host "Pronto! Olhe para o projetor." -ForegroundColor Green
+if (Test-RegraPendrive $adb $s) {
+    if ((Get-Prop $adb $s "persist.sys.usb0device") -ne "0") {
+        Write-Host "Dica: neste aparelho o pendrive some depois de ligar. Para corrigir, rode corrigir-pendrive.ps1 (veja o README)."
+    }
+}

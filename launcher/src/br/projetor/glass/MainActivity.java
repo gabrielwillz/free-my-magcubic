@@ -844,14 +844,45 @@ public class MainActivity extends Activity {
     }
 
     // ===================== HDMI e idioma =====================
+    // Caminho para a entrada HDMI, do mais especifico ao mais generico:
+    // 1. seletor de fonte da Allwinner (HY300, HY320, L018 com H713 ou H726);
+    // 2. entrada HDMI registrada no Android (TvInputManager), aberta pelo app de TV
+    //    (caminho comum em aparelhos Amlogic / Google TV, como os modelos NTV);
+    // 3. painel de entradas do Android TV, se existir.
+    // Devolve null se nenhum caminho existir; o botao entao nao aparece.
     private Intent sourceIntent() {
         Intent i = new Intent(Intent.ACTION_MAIN);
         i.setClassName(SOURCE_PKG, SOURCE_CLS);
-        return i;
+        if (canStart(i)) return i;
+
+        try {
+            android.media.tv.TvInputManager tim =
+                (android.media.tv.TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+            if (tim != null) {
+                android.media.tv.TvInputInfo first = null, connected = null;
+                for (android.media.tv.TvInputInfo info : tim.getTvInputList()) {
+                    if (info.getType() != android.media.tv.TvInputInfo.TYPE_HDMI) continue;
+                    if (info.getParentId() != null) continue; // so a porta, nao o aparelho ligado nela
+                    if (first == null) first = info;
+                    if (connected == null && tim.getInputState(info.getId())
+                            == android.media.tv.TvInputManager.INPUT_STATE_CONNECTED) connected = info;
+                }
+                android.media.tv.TvInputInfo pick = connected != null ? connected : first;
+                if (pick != null) {
+                    Intent v = new Intent(Intent.ACTION_VIEW,
+                        android.media.tv.TvContract.buildChannelUriForPassthroughInput(pick.getId()));
+                    if (canStart(v)) return v;
+                }
+            }
+        } catch (Exception e) { }
+
+        Intent panel = new Intent("com.android.tv.action.VIEW_INPUTS");
+        if (canStart(panel)) return panel;
+        return null;
     }
 
     private boolean canStart(Intent i) {
-        return getPackageManager().resolveActivity(i, 0) != null;
+        return i != null && getPackageManager().resolveActivity(i, 0) != null;
     }
 
     private boolean tryStart(Intent i) {
@@ -862,10 +893,11 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
-    // Abre o seletor de fonte do fabricante (HDMI1, HDMI2, HDMI3, CVBS).
-    // O pedido padrao do Android (TvContract passthrough) nao funciona neste firmware.
+    // Abre a entrada HDMI. No HY300 e o seletor de fonte do fabricante (HDMI1, HDMI2, HDMI3, CVBS);
+    // nele o pedido padrao do Android (TvContract passthrough) nao funciona, por isso vem primeiro.
     private void openHdmi() {
-        if (!tryStart(sourceIntent()))
+        Intent i = sourceIntent();
+        if (i == null || !tryStart(i))
             Toast.makeText(this, t(S_NO_SOURCE), Toast.LENGTH_SHORT).show();
     }
 

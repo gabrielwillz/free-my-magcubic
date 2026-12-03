@@ -1,10 +1,13 @@
-# Coleta o estado atual do projetor HY300 via ADB (somente leitura, não altera nada).
+﻿# Coleta o estado atual do projetor via ADB (somente leitura, nao altera nada).
 # Uso:  powershell -ExecutionPolicy Bypass -File .\coletar_projetor.ps1 -IP 192.168.x.x
-# ATENCAO: a pasta gerada contem dados do SEU aparelho (serial, MAC, rede Wi-Fi).
+# ATENCAO: a coleta completa contem dados do SEU aparelho (serial, MAC, rede Wi-Fi).
 #          Nao publique essa pasta.
+# Para enviar numa issue do GitHub, use -ParaCompartilhar: pula Wi-Fi, Bluetooth, logs e a
+# captura de tela, e tira serial, MAC e nome do aparelho dos arquivos que ficam.
 param(
     [Parameter(Mandatory = $true)][string]$IP,
-    [string]$Saida = (Join-Path (Get-Location) "coletas")
+    [string]$Saida = (Join-Path (Get-Location) "coletas"),
+    [switch]$ParaCompartilhar
 )
 
 $ErrorActionPreference = "Continue"
@@ -39,7 +42,13 @@ $data = Get-Date -Format "yyyyMMdd_HHmm"
 $pasta = Join-Path $Saida "coleta_$data"
 New-Item -ItemType Directory -Force -Path $pasta | Out-Null
 
+# Arquivos que so entram na coleta completa (tem rede, contas, logs ou o que esta na tela)
+$privados = "02_data_fuso.txt", "44_servicos_rodando.txt", "50_wifi.txt", "51_conectividade.txt", "53_dns_host.txt",
+    "70_dumpsys_package.txt", "72_admin_dispositivo.txt", "80_logcat_crash.txt", "81_logcat_erros.txt",
+    "82_janela_foco.txt", "84_bluetooth.txt"
+
 function Coletar($arquivo, $comando) {
+    if ($ParaCompartilhar -and $privados -contains $arquivo) { return }
     Write-Host "-> $arquivo"
     cmd /c "`"$adb`" -s ${IP}:5555 $comando > `"$pasta\$arquivo`" 2>&1"
 }
@@ -86,9 +95,22 @@ Coletar "82_janela_foco.txt"         "shell dumpsys window windows"
 Coletar "83_entradas_tv.txt"         "shell dumpsys tv_input"
 Coletar "84_bluetooth.txt"           "shell dumpsys bluetooth_manager"
 Coletar "85_tela.txt"                "shell wm size"
+Coletar "86_regra_usb.txt"           "shell grep -r usb0device /vendor/etc/init /odm/etc/init /system/etc/init"
 
+if ($ParaCompartilhar) {
+    # Tira linhas com identificadores do aparelho e mascara enderecos MAC.
+    $sensivel = "(?i)serial|\bsn\b|guid|ssid|wifi_|bluetooth_(address|name)|android_id|device_name|imei|chipid|cpu\.id|mac_?addr|wlan|ro\.boot\.(serialno|mac)"
+    $serial = ([string](& $adb -s "${IP}:5555" shell getprop ro.serialno)).Trim()
+    Get-ChildItem $pasta -Filter *.txt | ForEach-Object {
+        $linhas = Get-Content $_.FullName | Where-Object { $_ -notmatch $sensivel } |
+            ForEach-Object { $_ -replace "([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}", "xx:xx:xx:xx:xx:xx" } |
+            ForEach-Object { if ($serial.Length -ge 6) { $_.Replace($serial, "<serial>") } else { $_ } }
+        Set-Content $_.FullName $linhas -Encoding utf8
+    }
+} else {
 # Captura da tela atual (feita direto para o PC, nada e gravado no projetor)
 cmd /c "`"$adb`" -s ${IP}:5555 exec-out screencap -p > `"$pasta\90_tela.png`""
+}
 
 Compress-Archive -Path "$pasta\*" -DestinationPath "$pasta.zip" -Force
 Write-Host ""

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="br.projetor.glass"
-    android:versionName="1.1">
+    android:versionName="1.2">
     <!-- targetSdk 29: no Android 11 permite ler pendrives e pastas pelo caminho (requestLegacyExternalStorage) -->
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="29" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />

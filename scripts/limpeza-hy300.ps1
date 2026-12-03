@@ -1,12 +1,22 @@
 # Desativa os apps de fabrica que testei no HY300 (testes de fabrica, atualizadores, app de anuncio).
 # Nada e apagado: cada app pode ser reativado com  adb shell pm enable <pacote>  ou com desfazer-tudo.ps1.
 # Uso:  powershell -ExecutionPolicy Bypass -File .\scripts\limpeza-hy300.ps1 -IP 192.168.x.x
-param([Parameter(Mandatory = $true)][string]$IP)
+# A lista so foi testada no HY300. Em outro modelo o script para, a nao ser que voce use -Forcar.
+param(
+    [Parameter(Mandatory = $true)][string]$IP,
+    [switch]$Forcar
+)
+. "$PSScriptRoot\comum.ps1"
 
-$adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
-if (-not $adb) { Write-Host "adb nao encontrado. Rode: winget install Google.PlatformTools  e abra um PowerShell novo." -ForegroundColor Red; exit 1 }
-$s = "${IP}:5555"
-& $adb connect $s | Out-Null
+$adb = Find-Adb
+$s = Connect-Projetor $adb $IP
+$aparelho = Get-Aparelho $adb $s
+Show-Aparelho $aparelho
+if (-not $aparelho.EhHY300 -and -not $Forcar) {
+    Write-Host "Esta limpeza so foi testada no HY300. Neste modelo, nada foi alterado." -ForegroundColor Yellow
+    Write-Host "Se quiser arriscar mesmo assim, rode de novo com -Forcar (cada grupo ainda pede confirmacao)."
+    exit 0
+}
 
 $grupos = [ordered]@{
     "Grupo 1 - testes de fabrica e app de anuncio" = @(
