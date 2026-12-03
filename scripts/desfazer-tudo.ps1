@@ -1,4 +1,4 @@
-# Desfaz as mudancas descritas em docs/historico.md, na ordem inversa.
+# Desfaz as mudancas do projeto (tela inicial, limpeza, DNS, animacoes, porta USB), na ordem inversa.
 # Uso:  powershell -ExecutionPolicy Bypass -File .\scripts\desfazer-tudo.ps1 -IP 192.168.x.x
 # Opcional: -PastaApks <pasta> reinstala os APKs guardados antes de remover apps.
 param(
@@ -39,16 +39,11 @@ if ($inicial) {
 & $adb -s $s shell settings put global window_animation_scale 1.0
 & $adb -s $s shell settings put global transition_animation_scale 1.0
 
-# 5. Reativar os apps que a limpeza desativa (so os que existem neste aparelho).
-#    com.android.nfc fica de fora: ja vinha desativado de fabrica.
-$pacotes = @(
-    "com.htc.htcotaupdate", "android.rockchip.update.service", "org.courville.nova",
-    "com.softwinner.awlogsettings", "com.softwinner.agingdragonbox", "com.softwinner.dragonbox",
-    "com.softwinner.dragonatt", "com.htc.hyk_test", "com.hotack.writesn",
-    "com.hotack.hotackfeaturestest", "com.hotack.banner"
-)
-$instalados = (& $adb -s $s shell pm list packages) -replace '^package:', ''
-foreach ($p in $pacotes | Where-Object { $instalados -contains $_ }) {
+# 5. Reativar os apps que a limpeza desativa: os das listas de todos os modelos
+#    (modelos\*\perfil.psd1) que estao desativados neste aparelho.
+$pacotes = Get-TodosPerfis | ForEach-Object { $_.Limpeza } | ForEach-Object { $_.Pacotes } | Sort-Object -Unique
+$desativados = (& $adb -s $s shell pm list packages -d) -replace '^package:', ''
+foreach ($p in $pacotes | Where-Object { $desativados -contains $_ }) {
     Write-Host "Reativando $p"
     & $adb -s $s shell pm enable $p | Out-Null
 }

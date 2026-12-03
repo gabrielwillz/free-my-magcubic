@@ -50,12 +50,40 @@ function Get-Aparelho([string]$adb, [string]$s) {
         Fabricante = $fabricante
         Chip       = $chip
         Android    = $android
-        EhHY300    = ($modelo -eq "HY300")
     }
 }
 
 function Show-Aparelho($a) {
     Write-Host ("Aparelho: {0}  |  chip {1} {2}  |  Android {3}" -f $a.Modelo, $a.Fabricante, $a.Chip, $a.Android) -ForegroundColor Cyan
+    $p = Get-Perfil $a.Modelo
+    if ($p) { Write-Host ("Modelo reconhecido: {0} ({1}). Guia: modelos\{2}\README.md" -f $p.Nome, $p.Situacao, $p.Pasta) }
+    else { Write-Host "Modelo sem pasta propria em modelos\. Os scripts funcionam, mas sem a limpeza." -ForegroundColor Yellow }
+}
+
+# ===================== perfis dos modelos (modelos\<pasta>\perfil.psd1) =====================
+function Get-TodosPerfis {
+    $raiz = Join-Path $PSScriptRoot "..\modelos"
+    Get-ChildItem $raiz -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+        $arq = Join-Path $_.FullName "perfil.psd1"
+        if (Test-Path $arq) {
+            $p = Import-PowerShellDataFile $arq
+            $p.Pasta = $_.Name
+            [pscustomobject]$p
+        }
+    }
+}
+
+function ConvertTo-NomeSimples([string]$n) { return ($n.ToLower() -replace '[^a-z0-9]', '') }
+
+# Perfil pelo nome do aparelho (ro.product.model) ou pelo nome da pasta (-Modelo hy320).
+function Get-Perfil([string]$nome) {
+    if (-not $nome) { return $null }
+    $alvo = ConvertTo-NomeSimples $nome
+    foreach ($p in Get-TodosPerfis) {
+        $nomes = @($p.Pasta, $p.Nome) + $p.NomesNoAparelho
+        if ($nomes | Where-Object { (ConvertTo-NomeSimples $_) -eq $alvo }) { return $p }
+    }
+    return $null
 }
 
 # Tela inicial de fabrica: a primeira tela inicial instalada que nao e o Glass Home,

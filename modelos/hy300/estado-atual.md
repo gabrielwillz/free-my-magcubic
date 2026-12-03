@@ -18,7 +18,7 @@
 
 ## Layout da home (Glass Home)
 
-![Home](../imagens/01-home.png)
+![Home](../../imagens/01-home.png)
 
 De cima para baixo:
 

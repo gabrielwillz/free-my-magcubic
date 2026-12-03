@@ -1,7 +1,8 @@
-# Free My HY300
+# Free My Magcubic
 
-**Liberte seu projetor HY300 / Magcubic.** Inspirado no projeto *free-my-tv*: uma tela inicial bonita e leve para projetores Android baratos, com **filmes e séries em alta** e seus apps favoritos. Mais um guia para deixar o projetor mais rápido. **Sem root, sem apagar nada, tudo reversível.**
+**Liberte seu projetor Magcubic.** Inspirado no projeto *free-my-tv*: uma tela inicial bonita e leve para os projetores Android da Magcubic (HY300, HY320, L018, HY350 Max e outros), com **filmes e séries em alta** e seus apps favoritos. Mais um guia para deixar o projetor mais rápido. **Sem root, sem apagar nada, tudo reversível.**
 
+> Este projeto se chamava **Free My HY300**. Links antigos continuam funcionando.
 ![Navegando pelos filmes em alta](imagens/demo-filmes.gif)
 
 | | |
@@ -13,7 +14,9 @@
 | ![Arquivos](imagens/06-arquivos.png) | ![Entrada HDMI](imagens/07-entrada-hdmi.png) |
 | Arquivos: memória interna e pendrive separados | Botão de HDMI: abre o seletor de fonte do projetor |
 
-**Novo na v1.2:** preparado para outros projetores Magcubic. Os scripts descobrem sozinhos o modelo e a tela inicial de fábrica, o botão de HDMI tenta outros caminhos quando não acha o seletor da Allwinner, e o pendrive agora se corrige com um script que só mexe no aparelho se ele precisar.
+**Novo:** uma pasta para cada modelo em [modelos/](modelos), com o que funciona em cada um. Os scripts reconhecem o modelo sozinhos.
+
+**Na v1.2:** o botão de HDMI tenta outros caminhos quando não acha o seletor da Allwinner, e o pendrive se corrige com um script que só mexe no aparelho se ele precisar.
 
 **Na v1.1:** botões no topo para **trocar para a entrada HDMI**, abrir os **Arquivos** (gerenciador próprio, com pendrive) e **mudar o idioma**. O Glass Home fala português, inglês e espanhol e acompanha o idioma do sistema.
 
@@ -21,24 +24,25 @@
 
 ## Modelos
 
-Só testei no meu HY300. Os outros estão aqui pelo que se sabe do hardware deles.
+O guia é o mesmo para todos (os passos abaixo). Cada modelo tem uma página com o que funciona nele e o que muda. O projeto foi feito num HY300; os outros ainda precisam de alguém que teste.
 
-| Modelo | Chip | Android | Situação |
-|---|---|---|---|
-| HY300 | Allwinner H713 | 11 | **Testado** |
-| HY320 | Allwinner H713 | 11 | Deve funcionar |
-| L018 (versão antiga, 650 ANSI) | Allwinner H713 | 11 | Deve funcionar |
-| L018 (versão nova) | Allwinner H726 | 14 | Ainda não testado |
-| HY320 Pro | Allwinner H726 (provável) | 14 | Ainda não testado |
-| HY350 Max | Allwinner H726 | 14 | Ainda não testado |
-| HY320 NTV / L018 NTV | Amlogic | 13 (Google TV) | Ainda não testado |
+| Modelo | Chip | Android | Situação | Página |
+|---|---|---|---|---|
+| HY300 | Allwinner H713 | 11 | **Testado** | [modelos/hy300](modelos/hy300/README.md) |
+| HY300 Pro | Allwinner H713 | 11 | Deve funcionar | [modelos/hy300-pro](modelos/hy300-pro/README.md) |
+| HY320 | Allwinner H713 | 11 | Deve funcionar | [modelos/hy320](modelos/hy320/README.md) |
+| L018 | Allwinner H713 ou H726 | 11 ou 14 | Ainda não testado | [modelos/l018](modelos/l018/README.md) |
+| HY320 Pro | Allwinner H726 (provável) | 14 | Ainda não testado | [modelos/hy320-pro](modelos/hy320-pro/README.md) |
+| HY350 Max | Allwinner H726 | 14 | Ainda não testado | [modelos/hy350-max](modelos/hy350-max/README.md) |
+| HY320 NTV / L018 NTV | Amlogic | 13 (Google TV) | Ainda não testado | [modelos/ntv](modelos/ntv/README.md) |
+
+O seu não está na lista? Os passos funcionam do mesmo jeito; só a limpeza fica de fora até alguém montar a lista do modelo.
 
 O que muda de um modelo para outro:
 - **A tela inicial, os filmes, os favoritos, os idiomas e os Arquivos** são de um app Android comum e devem funcionar em qualquer um deles.
 - **Botão de HDMI:** nos Allwinner abre o seletor de fonte do projetor. Nos outros, o app tenta abrir a entrada HDMI pelo caminho padrão do Android. Se nenhum caminho existir, o botão não aparece.
 - **Pendrive no Android 14:** a permissão para ler o pendrive pode pedir outro passo. Ainda não sei.
-- **Limpeza:** a lista de apps é a do HY300. Em outro modelo, o script avisa e não mexe em nada.
-
+- **Limpeza:** cada modelo tem a sua lista. Por enquanto, só o HY300 tem uma. Nos outros, o script avisa e não mexe em nada.
 ### Tem outro modelo? Ajude a testar
 
 1. Siga os passos abaixo até o passo 6 e veja o que funciona.
@@ -48,7 +52,7 @@ O que muda de um modelo para outro:
    ```
    Nesse modo ele não coleta Wi-Fi, Bluetooth, logs nem a tela, e tira o número de série e os endereços MAC dos arquivos.
 3. Ele cria um arquivo `coletas\coleta_....zip`. Se quiser, abra e dê uma olhada antes de enviar.
-4. Abra uma [issue no GitHub](https://github.com/gabrielwillz/free-my-hy300/issues/new) com o nome do modelo, o que funcionou e o que não funcionou, e anexe esse ZIP.
+4. Abra uma [issue no GitHub](https://github.com/gabrielwillz/free-my-magcubic/issues/new) com o nome do modelo, o que funcionou e o que não funcionou, e anexe esse ZIP.
 
 ---
 
@@ -87,7 +91,7 @@ No projetor: **Configurações > Rede e Internet** (ou **Wi-Fi**) > clique na re
 2. Na coluna da direita desta página, em **Releases**, baixe o arquivo **GlassHome.apk** e salve na pasta **Downloads**.
 3. No PowerShell, entre na pasta do projeto (ajuste o nome se for diferente):
    ```powershell
-   cd $env:USERPROFILE\Downloads\free-my-hy300-main
+   cd $env:USERPROFILE\Downloads\free-my-magcubic-main
    ```
 
 ## Passo 5. Criar sua chave do TMDB (grátis, opcional)
@@ -123,23 +127,23 @@ O script instala o app, coloca como tela inicial e salva a sua chave. Pronto!
 
 ## Opcional: deixar o projetor mais leve
 
-O HY300 vem com apps de teste de fábrica, atualizadores e um app de anúncio rodando à toa. Desativá-los liberou cerca de **200 MB de RAM** no meu (de ~325 MB para ~520 MB livres).
-
-**Só para o HY300.** Em outro modelo, o script avisa e não mexe em nada.
+Os projetores vêm com apps de teste de fábrica, atualizadores e até app de anúncio rodando à toa. No HY300, desativá-los liberou cerca de **200 MB de RAM** (de ~325 MB para ~520 MB livres).
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\limpeza-hy300.ps1 -IP 192.168.1.50
+powershell -ExecutionPolicy Bypass -File .\scripts\limpeza.ps1 -IP 192.168.1.50
 ```
 
-O script mostra cada grupo e **pergunta antes** de desativar. Depois de cada grupo, confira se o trapézio, o foco, o HDMI e a tela inicial continuam funcionando.
+O script reconhece o modelo e usa a lista dele, que fica em `modelos\<modelo>\perfil.psd1`. **Por enquanto, só o HY300 tem lista.** Nos outros modelos, o script avisa e não mexe em nada.
 
-A lista completa, o que **nunca** desativar e o porquê de cada app estão em [docs/pacotes.md](docs/pacotes.md).
+Ele mostra cada grupo e **pergunta antes** de desativar. Depois de cada grupo, confira se o trapézio, o foco, o HDMI e a tela inicial continuam funcionando.
+
+No HY300, a lista completa, o que **nunca** desativar e o porquê de cada app estão em [modelos/hy300/pacotes.md](modelos/hy300/pacotes.md).
 
 ---
 
 ## Opcional: fazer o pendrive funcionar
 
-No HY300, o pendrive aparece por alguns segundos e some. É uma configuração de fábrica: logo depois de ligar, o projetor tira a porta USB do "modo pendrive". Para corrigir:
+No HY300 (e talvez em outros modelos), o pendrive aparece por alguns segundos e some. É uma configuração de fábrica: logo depois de ligar, o projetor tira a porta USB do "modo pendrive". Para corrigir:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\corrigir-pendrive.ps1 -IP 192.168.1.50
@@ -192,8 +196,16 @@ Por segurança, **desligue a Depuração USB** nas Opções do desenvolvedor do 
 ## Para quem quer ir além
 
 - [docs/glass-home.md](docs/glass-home.md): personalizar (favoritos, cores) e compilar o app do zero.
-- [docs/aparelho.md](docs/aparelho.md): detalhes e manias do HY300.
-- [docs/historico.md](docs/historico.md): tudo que fiz no meu, em ordem, com o comando que desfaz cada passo.
+- [modelos/](modelos): uma pasta por modelo, com o guia e o `perfil.psd1` que os scripts usam.
+- [modelos/hy300/aparelho.md](modelos/hy300/aparelho.md): detalhes e manias do HY300.
+- [modelos/hy300/historico.md](modelos/hy300/historico.md): tudo que fiz no meu HY300, em ordem, com o comando que desfaz cada passo.
+
+### Acrescentar um modelo
+
+1. Copie a pasta de um modelo parecido em `modelos\` e dê o nome do seu (ex.: `modelos\hy450`).
+2. No `perfil.psd1`, coloque o nome que o aparelho informa (o comando `adb shell getprop ro.product.model` mostra), o chip e o Android.
+3. Só coloque apps na lista `Limpeza` depois de testar cada um no seu aparelho.
+4. Mande pelo GitHub (pull request ou issue).
 - [scripts/coletar_projetor.ps1](scripts/coletar_projetor.ps1): tira um "raio-X" do aparelho, só leitura. Sem `-ParaCompartilhar`, a pasta gerada tem dados do seu aparelho (serial, MAC, Wi-Fi): não publique.
 
 ## Aviso

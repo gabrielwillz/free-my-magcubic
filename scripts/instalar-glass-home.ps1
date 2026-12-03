@@ -20,7 +20,8 @@ if (-not $Apk -or -not (Test-Path $Apk)) { Write-Host "GlassHome.apk nao encontr
 $s = Connect-Projetor $adb $IP
 $aparelho = Get-Aparelho $adb $s
 Show-Aparelho $aparelho
-if (-not $aparelho.EhHY300) {
+$perfil = Get-Perfil $aparelho.Modelo
+if (-not $perfil -or $perfil.Situacao -ne "Testado") {
     Write-Host "Este modelo ainda nao foi testado. Deve funcionar; se algo der errado, abra uma issue no GitHub (veja o README)." -ForegroundColor Yellow
 }
 $fabrica = Get-HomeFabrica $adb $s
@@ -36,7 +37,7 @@ if ($Chave) {
     Write-Host "3/3 Salvando a chave do TMDB no projetor ..."
     & $adb -s $s shell am start -n br.projetor.glass/.MainActivity --es tmdb_key $Chave | Out-Null
 } else {
-    Write-Host "3/3 Sem chave do TMDB: a home funciona, mas sem os filmes. Rode de novo com -Chave quando tiver uma." -ForegroundColor Yellow
+    Write-Host "3/3 Nenhuma chave nova do TMDB. Se voce ja tinha salvo uma, ela continua. Se nunca salvou, rode de novo com -Chave." -ForegroundColor Yellow
 }
 & $adb -s $s shell input keyevent KEYCODE_HOME
 Write-Host ""
